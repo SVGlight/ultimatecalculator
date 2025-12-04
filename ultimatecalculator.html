@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Ultimate Math Calculator</title>
+  <script src="https://cdn.jsdelivr.net/npm/mathjs@12.4.2/lib/browser/math.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f6f6f6; }
+    .calculator {
+      width: 460px;
+      padding: 20px;
+      background: #fff;
+      margin: 36px auto;
+      border-radius: 10px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.17);
+    }
+    #display, #result {
+      width: 98%;
+      font-size: 21px;
+      padding: 7px 8px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      text-align: right;
+      margin-bottom: 5px;
+      outline: none;
+      background: #f9f9f9;
+      box-sizing: border-box;
+    }
+    #result {
+      background: #ffeeb8;
+      color: #4e4e23;
+      font-weight: bold;
+      margin-bottom: 9px;
+    }
+    .buttons button, .algebra button {
+      width: 64px;
+      height: 38px;
+      margin: 2px 1px;
+      font-size: 15px;
+      border: none;
+      border-radius: 4px;
+      background: #e0e0e0;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .buttons button.fn, .algebra button { background: #c3e7eb; }
+    .buttons button.operator { background: #aac0f9; }
+    .buttons button.equal { background: #f9d046; }
+    .buttons button.clear { background: #ffcccb; }
+    .buttons button.unit { background: #fde4c3; }
+    .buttons button.const { background: #e7c3fc; }
+    .buttons button:active,.algebra button:active { background: #bbb; }
+    select { font-size: 14px; margin-bottom: 4px; }
+    .algebra, .unitconv { margin-bottom: 10px; }
+    .algebra input[type="text"] { width: 210px; font-size: 15px; padding: 4px 6px; }
+    @media (max-width: 540px) {
+      .calculator { width: 99vw; }
+      #display, #result { width: 98vw; }
+    }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+
+    <input type="text" id="display" placeholder="Enter math expression..." autocomplete="off"/>
+    <div id="result" readonly></div>
+
+    <!-- Unit Converter -->
+    <div class="unitconv">
+      <b>Unit Converter:</b>
+      <select id="measureType" onchange="populateUnits()">
+        <option value="length">Length</option>
+        <option value="mass">Mass</option>
+        <option value="temperature">Temperature</option>
+        <option value="area">Area</option>
+        <option value="volume">Volume</option>
+        <option value="time">Time</option>
+        <option value="speed">Speed</option>
+        <option value="energy">Energy</option>
+      </select>
+      <select id="fromUnit"></select>
+      <span>→</span>
+      <select id="toUnit"></select>
+      <button class="unit" onclick="convertUnit()">Convert</button>
+      <span id="unitResult"></span>
+    </div>
+
+    <!-- Algebraic Solver -->
+    <div class="algebra">
+      <input type="text" id="algebraExpr" value="" placeholder="e.g. solve(x^2-3x+2=0, x)" />
+      <button onclick="algebraSolve()">Solve</button>
+      <span id="algResult"></span>
+    </div>
+
+    <div class="buttons">
+      <button onclick="press('7')">7</button>
+      <button onclick="press('8')">8</button>
+      <button onclick="press('9')">9</button>
+      <button class="operator" onclick="press('/')">/</button>
+      <button class="operator" onclick="press('^')">^</button>
+      <button class="fn" onclick="press('!')">n!</button>
+      <button class="clear" onclick="clearDisplay()">C</button>
+      <br>
+      <button onclick="press('4')">4</button>
+      <button onclick="press('5')">5</button>
+      <button onclick="press('6')">6</button>
+      <button class="operator" onclick="press('*')">*</button>
+      <button class="fn" onclick="press('sqrt(')">√</button>
+      <button class="fn" onclick="press('abs(')">abs</button>
+      <button onclick="backspace()">←</button>
+      <br>
+      <button onclick="press('1')">1</button>
+      <button onclick="press('2')">2</button>
+      <button onclick="press('3')">3</button>
+      <button class="operator" onclick="press('-')">-</button>
+      <button class="fn" onclick="press('(')">(</button>
+      <button class="fn" onclick="press(')')">)</button>
+      <button class="fn" onclick="press(',')">,</button>
+      <br>
+      <button onclick="press('0')">0</button>
+      <button onclick="press('.')">.</button>
+      <button class="operator" onclick="press('+')">+</button>
+      <button class="fn" onclick="press('exp(')">exp</button>
+      <button class="fn" onclick="press('log10(')">log₁₀</button>
+      <button class="fn" onclick="press('log(')">ln</button>
+      <button class="equal" onclick="calculate()" style="background:#ffe151;width:68px">=</button>
+      <br>
+      <!-- Trig -->
+      <button class="fn" onclick="press('sin(')">sin</button>
+      <button class="fn" onclick="press('cos(')">cos</button>
+      <button class="fn" onclick="press('tan(')">tan</button>
+      <button class="fn" onclick="press('asin(')">asin</button>
+      <button class="fn" onclick="press('acos(')">acos</button>
+      <button class="fn" onclick="press('atan(')">atan</button>
+      <!-- Hyperbolic -->
+      <button class="fn" onclick="press('sinh(')">sinh</button>
+      <button class="fn" onclick="press('cosh(')">cosh</button>
+      <button class="fn" onclick="press('tanh(')">tanh</button>
+      <!-- Inverse hyperbolic -->
+      <button class="fn" onclick="press('asinh(')">asinh</button>
+      <button class="fn" onclick="press('acosh(')">acosh</button>
+      <button class="fn" onclick="press('atanh(')">atanh</button>
+      <br>
+      <!-- Constants -->
+      <button class="const" onclick="press('pi')">π</button>
+      <button class="const" onclick="press('e')">e</button>
+      <button class="const" onclick="press('phi')">φ</button>
+      <button class="const" onclick="press('tau')">τ</button>
+      <button class="const" onclick="press('i')">i</button>
+      <!-- Probability and combinatorics -->
+      <button class="fn" onclick="press('perm(')">nPr</button>
+      <button class="fn" onclick="press('comb(')">nCr</button>
+      <!-- Misc -->
+      <button class="fn" onclick="press('gcd(')">gcd</button>
+      <button class="fn" onclick="press('lcm(')">lcm</button>
+      <button class="fn" onclick="press('mod(')">mod</button>
+      <button class="fn" onclick="press('round(')">round</button>
+      <button class="fn" onclick="press('floor(')">floor</button>
+      <button class="fn" onclick="press('ceil(')">ceil</button>
+      <button class="fn" onclick="press('sign(')">sign</button>
+      <button class="fn" onclick="press('random()')">rand</button>
+    </div>
+    <div style="margin-top:6px;font-size:13px;color:#666;">
+      <b>Math.js functions supported:</b>
+      Arithmetic, trigonometry, hyperbolic, combinatorics, algebra, complex/real numbers, units, probability, number theory, vectors, matrices, logical, statistics, calculus, symbolic expressions, etc.<br>
+      Try expressions like <code>integrate("sin(x)", "x")</code>, <code>derivative(sin(x), x)</code>, <code>det([[1,2],[3,4]])</code>, <code>gcd(15,10)</code>, <code>mod(10,3)</code>, <code>random()</code>, <code>cos(pi/3)</code>, <code>simplify("x^2 + x^2")</code>, <code>solve(x^2-1=0, x)</code>, <code>factor(12)</code>, etc.
+    </div>
+  </div>
+  <script>
+    // MATH DISPLAY & EVALUATION
+    let display = document.getElementById('display');
+    let result = document.getElementById('result');
+    function press(val) {
+      if (val === 'pi' || val === 'e' || val==='phi' || val==='tau' || val==="i") {
+        display.value += val;
+      } else {
+        display.value += val;
+      }
+    }
+    function clearDisplay() {
+      display.value = '';
+      result.innerText = '';
+      document.getElementById('unitResult').innerText = '';
+      document.getElementById('algResult').innerText = '';
+    }
+    function backspace() {
+      display.value = display.value.slice(0, -1);
+    }
+    function calculate() {
+      try {
+        if (!display.value.trim()) { result.innerText = ''; return; }
+        let evalResult = math.evaluate(display.value);
+        if (Array.isArray(evalResult) || typeof evalResult === 'object') {
+          result.innerText = math.format(evalResult, {precision: 10});
+        } else {
+          result.innerText = evalResult;
+        }
+      } catch (e) {
+        result.innerText = 'Error: ' + e.message;
+      }
+    }
+    // Allow Enter to calculate
+    display.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') calculate();
+    });
+
+    // --- UNIT CONVERTER ---
+    const mathUnits = {
+      length:    ["mm","cm","inch","ft","m","km","mile","yard"],
+      mass:      ["mg","g","kg","oz","lb","ton"],
+      temperature:["degC","degF","K"],
+      area:      ["mm^2","cm^2","m^2","km^2","ft^2","in^2","acre","hectare"],
+      volume:    ["mm^3","cm^3","ml","l","m^3","km^3","in^3","fl_oz","pt","cup","ft^3","yd^3","gal","qt"],
+      time:      ["ms","s","min","h","day","week","year"],
+      speed:     ["m/s","km/h","mph","ft/s"],
+      energy:    ["J","kJ","cal","kcal","Wh","kWh","eV","BTU"],
+    };
+    function populateUnits() {
+      let type = document.getElementById('measureType').value;
+      let from = document.getElementById('fromUnit'), to = document.getElementById('toUnit');
+      from.innerHTML = ''; to.innerHTML = '';
+      mathUnits[type].forEach(u => {
+        let opt1 = document.createElement('option'), opt2 = document.createElement('option');
+        opt1.value = opt2.value = u;
+        opt1.text = opt2.text = u;
+        from.add(opt1); to.add(opt2);
+      });
+    }
+    function convertUnit() {
+      let val = display.value, type = document.getElementById('measureType').value;
+      let from = document.getElementById('fromUnit').value, to = document.getElementById('toUnit').value;
+      let output=''; document.getElementById('unitResult').innerText = '';
+      try {
+        if (!val.trim()) { output = "Enter value"; }
+        else {
+          let expr = `unit(${val}, "${from}") to "${to}"`;
+          let unitVal = math.evaluate(expr);
+          output = math.format(unitVal, {notation:'auto',precision:8}) + ' ' + to;
+        }
+      } catch (e) { output = 'Error: ' + e.message; }
+      document.getElementById('unitResult').innerText = output;
+    }
+
+    // --- ALGEBRAIC CAPABILITIES ---
+    function algebraSolve() {
+      let alg = document.getElementById('algebraExpr').value.trim();
+      let out = '';
+      try {
+        if (!alg) out = '';
+        else if (/^solve\(/.test(alg) || alg.includes('=') )
+          out = math.format(math.evaluate(alg), {precision:10});
+        else
+          out = math.simplify(alg).toString();
+      } catch (e) { out='Error: '+e.message; }
+      document.getElementById('algResult').innerText = out;
+    }
+
+    // --- INITIALIZATION ---
+    populateUnits();
+    document.getElementById('display').focus();
+    // Allow Enter for algebra
+    document.getElementById('algebraExpr').addEventListener('keydown', function(e){
+      if (e.key==="Enter") algebraSolve();
+    });
+  </script>
+</body>
+</html>
